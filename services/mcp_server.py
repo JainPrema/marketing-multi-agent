@@ -3,13 +3,15 @@ from fastapi import FastAPI, Request, HTTPException, WebSocket
 from fastapi.responses import JSONResponse
 from datetime import datetime
 import os, json, csv
+from fastapi import Body
 
 app = FastAPI()   # 👈 MUST exist at module level
 
 LOG_DIR = "../data"
+os.makedirs(LOG_DIR, exist_ok=True)
 
 RESOURCES = {
-    "leads": {"type":"csv","path":"../data/leads.csv"},
+    "leads": {"type":"csv","path":"..data/leads.csv"},
     "interactions": {"type":"csv","path":"../data/interactions.csv"},
     "graph": {"type":"file","path":"../data/semantic_kg_triples.csv"},
     "events": {"type":"file","path":"../data/transport_http_requests.csv"}
@@ -43,10 +45,10 @@ async def get_resource(res_id: str):
 
 
 @app.post("/jsonrpc")
-async def jsonrpc(req: Request):
-    body = await req.json()
+async def jsonrpc(body: dict = Body(...)):
     method = body.get("method")
     params = body.get("params")
+    
     log_jsonrpc(
         "RPC-" + datetime.utcnow().strftime("%Y%m%d%H%M%S"),
         "HTTP",
@@ -57,6 +59,7 @@ async def jsonrpc(req: Request):
         params.get("source_agent_type", "unknown") if isinstance(params, dict) else "unknown",
         params.get("target_resource") if isinstance(params, dict) else ""
     )
+    
     return JSONResponse({
         "jsonrpc": "2.0",
         "id": body.get("id"),
